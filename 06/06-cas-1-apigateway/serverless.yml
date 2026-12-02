@@ -1,6 +1,7 @@
+
 service: hello-world
 
-frameworkVersion: "3"
+frameworkVersion: '3'
 
 provider:
   name: aws
@@ -13,16 +14,33 @@ plugins:
 
 package:
   patterns:
-    - "!**"
-    - ./functions/**.js
+    - '!**'
+    - ./functions/**/*.js
 
 custom:
   localstack:
     stages:
       - local
-    host: http://ministack
     edgePort: 4566
 
 functions:
-  helloworld:
-    handler: functions/helloworld.handler
+  getCharger:
+    handler: functions/getCharger.handler
+    events:
+      - httpApi:
+          path: /chargers/{id}
+          method: get
+
+  createCharger:
+    handler: functions/createCharger.handler
+    events:
+      - httpApi:
+          path: /chargers
+          method: post
+
+  listChargers:
+    handler: functions/listChargers.handler
+    events:
+      - httpApi:
+          path: /chargers
+          method: get
