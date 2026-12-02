@@ -13,15 +13,30 @@ plugins:
 
 package:
   patterns:
-    - "!**"
-    - ./functions/**.js
+    - '!**'
+    - functions/**/*.js
+    - node_modules/**
 
 custom:
   localstack:
     stages:
       - local
-    host: http://ministack
     edgePort: 4566
+
+resources:
+  Resources:
+    ToDoTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: todoTable
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        
 
 functions:
   createTodo:
