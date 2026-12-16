@@ -11,8 +11,8 @@ provider:
   region: us-east-1
   stage: local
   # TODO: environment variables every Lambda gets, for example the table name:
-  #   environment:
-  #     TABLE_NAME: chargers-${sls:stage}
+  environment:
+    TABLE_NAME: chargers-${sls:stage}
 
   # TODO: CORS, so the page in the S3 bucket may read the API's answers (see lesson 07):
   #   httpApi:
@@ -22,16 +22,16 @@ provider:
   # A Query on a GSI needs the index's own ARN too, hence the second Resource.
   # TODO: uncomment once ChargersTable exists in resources below: until then the deploy fails,
   #       because !GetAtt points at a resource that isn't there.
-  # iam:
-  #   role:
-  #     statements:
-  #       - Effect: Allow
-  #         Action:
-  #           - dynamodb:BatchWriteItem
-  #           - dynamodb:Query
-  #         Resource:
-  #           - !GetAtt ChargersTable.Arn
-  #           - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:BatchWriteItem
+            - dynamodb:Query
+          Resource:
+            - !GetAtt ChargersTable.Arn
+            - !Join ["/", [!GetAtt ChargersTable.Arn, "index", "*"]]
 
 # Only the Python code goes into the Lambdas' zip.
 package:
@@ -52,10 +52,39 @@ custom:
 # TODO: the Lambdas.
 #   - syncChargers: functions/sync_chargers.handler, started by a schedule (and it needs the OCM key)
 #   - getChargers:  functions/get_chargers.handler, started by GET /chargers
-# functions:
+functions:
+  sync_chargers:
+    handler: functions/sync_chargers.handler
+    timeout: 30
+    environment:
+      OCM_API_KEY: ${env:OCM_API_KEY}
 
 # TODO: the AWS resources, as CloudFormation.
 #   - the DynamoDB table for the chargers, with a GSI for searching by town
 #   - an S3 bucket set up as a static website, and a bucket policy that lets anyone read its files
-# resources:
-#   Resources:
+resources:
+  Resources:
+    ChargersTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: chargers-${sls:stage}
+
+        AttributeDefinitions:
+          - AttributeName: chargerId
+            AttributeType: S
+          - AttributeName: town
+            AttributeType: S
+
+        KeySchema:
+          - AttributeName: chargerId
+            KeyType: HASH
+
+        GlobalSecondaryIndexes:
+          - IndexName: town-index
+            KeySchema:
+              - AttributeName: town
+                KeyType: HASH
+            Projection:
+              ProjectionType: ALL
+
+        BillingMode: PAY_PER_REQUEST
